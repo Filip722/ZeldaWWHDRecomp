@@ -335,6 +335,12 @@ void init() {
         AudioObjectAddPropertyListener(kAudioObjectSystemObject, &changed, output_changed, nullptr);
         LOG("[audio] CoreAudio output started (48 kHz, %d channels)", g_channels.load());
 #else
+#ifdef __ANDROID__
+        // Test build for #1142 (crackling): no AAudio low-latency stream, and a larger device buffer. Not for devel.
+        SDL_SetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO, "0");
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "2048");
+        LOG("[audio] test build #1142: low-latency off, 2048-frame device buffer");
+#endif
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
             LOG("[audio] SDL audio initialization: %s", SDL_GetError());
             if (g_channels == 6)
