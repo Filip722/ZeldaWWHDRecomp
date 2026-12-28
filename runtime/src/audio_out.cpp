@@ -31,7 +31,11 @@ namespace audio {
 namespace {
 
 constexpr int kCapacity = 1 << 15; // frames (~680 ms)
+#ifdef __ANDROID__
+constexpr int kTarget = kRate * 100 / 1000;  // test build #2 for #1142: a longer queue
+#else
 constexpr int kTarget = kRate * 40 / 1000;
+#endif
 
 int16_t g_ring[kCapacity * 6];
 std::atomic<uint32_t> g_read{0}, g_write{0};
@@ -156,6 +160,20 @@ void SDLCALL render(void *, SDL_AudioStream *stream, int additional, int) {
         if (!SDL_PutAudioStreamData(stream, samples, (int)frames * bytes))
             break;
         additional -= (int)frames * bytes;
+    }
+    // test build #2 for #1142: say when our own queue ran empty (silence played), at most once a second
+    static uint64_t reported = 0, last_ms = 0, times = 0;
+    const uint64_t total = g_underrun.load(), now = SDL_GetTicks();
+    if (total != reported) {
+        ++times;
+        if (now - last_ms >= 1000) {
+            LOG("[audio] test build #1142-2: queue ran empty at %llu.%llu s: %llu ms of silence, %llu times since the last line",
+                (unsigned long long)(now / 1000), (unsigned long long)(now / 100 % 10),
+                (unsigned long long)((total - reported) * 1000 / kRate), (unsigned long long)times);
+            reported = total;
+            last_ms = now;
+            times = 0;
+        }
     }
 }
 #endif
@@ -387,6 +405,7 @@ void init() {
             return;
         }
         LOG("[audio] SDL output started (48 kHz, %d channels)", g_channels.load());
+        LOG("[audio] test build #1142-2: %d ms queue, default device buffer", kTarget * 1000 / kRate);
 #endif
     });
 }
