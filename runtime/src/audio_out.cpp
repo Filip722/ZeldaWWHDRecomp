@@ -162,10 +162,10 @@ void SDLCALL render(void *, SDL_AudioStream *stream, int additional, int) {
         additional -= (int)frames * bytes;
     }
     // test build #2 for #1142: say when our own queue ran empty (silence played), at most once a second
-    static uint64_t reported = 0, last_ms = 0, times = 0;
+    static uint64_t reported = 0, seen = 0, last_ms = 0, times = 0;
     const uint64_t total = g_underrun.load(), now = SDL_GetTicks();
+    if (total != seen) ++times, seen = total;
     if (total != reported) {
-        ++times;
         if (now - last_ms >= 1000) {
             LOG("[audio] test build #1142-2: queue ran empty at %llu.%llu s: %llu ms of silence, %llu times since the last line",
                 (unsigned long long)(now / 1000), (unsigned long long)(now / 100 % 10),
