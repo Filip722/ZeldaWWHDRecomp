@@ -757,6 +757,13 @@ void frame_thread() {
             step_clock_done();
             continue;
         }
+        {   // test build #3 for #1142: the next frame only after the game's audio threads have done this one's work
+            static uint64_t waits = 0, late = 0;
+            ++waits;
+            if (!threads::audio_idle_wait(5000) && (++late <= 5 || late % 200 == 0))
+                LOG("[ax] test build #1142-3: the game's audio threads still busy after 5 ms (%llu of %llu frames)",
+                    (unsigned long long)late, (unsigned long long)waits);
+        }
         std::this_thread::sleep_until(next);
         auto now = std::chrono::steady_clock::now();
         if (now - next > std::chrono::milliseconds(30)) next = now;  // don't try to catch up after a stall
