@@ -6,6 +6,8 @@
 
 namespace perf_hint {
 void add_current_thread();  // a thread whose work makes the frames (render thread, game main thread, record worker)
+// test build #1142-4: put an audio thread on the fastest cores (no hint session) and log where it could run before
+void audio_thread(const char* name);
 void remove_current_thread();  // such a thread before it ends (the hint session is made anew without it)
 void frame_done();          // render thread, once per presented frame
 // Android: 60 fps (frame interpolation) as chosen by the player. frame_done() pauses and resumes the

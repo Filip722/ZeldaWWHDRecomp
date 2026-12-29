@@ -260,6 +260,21 @@ void add_current_thread() {
     g_changed = true;
 }
 
+void audio_thread(const char* name) {
+    cpu_set_t before;
+    CPU_ZERO(&before);
+    sched_getaffinity(0, sizeof before, &before);
+    unsigned long long mask = 0;
+    for (int cpu = 0; cpu < 64; cpu++)
+        if (CPU_ISSET(cpu, &before)) mask |= 1ull << cpu;
+    int n = 0;
+    cpu_set_t set = fastest_cores(n);
+    const bool pin = n > 0 && n < (int)sysconf(_SC_NPROCESSORS_CONF);
+    const bool ok = pin && sched_setaffinity(0, sizeof set, &set) == 0;
+    LOG("[perf] test build #1142-4: audio thread %d \"%s\" allowed cores %llX before; on the %d fastest cores: %s", gettid(), name,
+        mask, n, !pin ? "no choice" : ok ? "yes" : "refused");
+}
+
 void remove_current_thread() {
     core_choice::frame_thread(false);
     if (!enabled()) return;
@@ -327,6 +342,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_wwhdrecomp_wwhd_MemoryPressure_native
 #else
 namespace perf_hint {
 void add_current_thread() {}
+void audio_thread(const char*) {}
 void remove_current_thread() {}
 void frame_done() {}
 bool fps60_chosen() { return false; }

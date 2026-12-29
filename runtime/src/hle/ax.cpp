@@ -1,4 +1,5 @@
 #include "../game_clock.h"
+#include "../platform/perf_hint.h"
 // snd_core (AX): voices, the 3 ms audio frame, mixing and output.
 //
 // Every frame (96 samples at 32 kHz) each playing voice is decoded (ADPCM/PCM16/PCM8),
@@ -715,6 +716,7 @@ void step_clock_done() {
 void frame_thread() {
     Cpu* c = threads::make_service_cpu("AX frame", 0x20000);
     host::set_thread_name("AX frame");
+    perf_hint::audio_thread("AX frame");  // test build #1142-4
     threads::set_service_core(0);  // the game's audio threads live on core 0
     auto next = std::chrono::steady_clock::now();
     const bool clocked = step_clocked();
@@ -761,7 +763,7 @@ void frame_thread() {
             static uint64_t waits = 0, late = 0;
             ++waits;
             if (!threads::audio_idle_wait(5000) && (++late <= 5 || late % 200 == 0))
-                LOG("[ax] test build #1142-3: the game's audio threads still busy after 5 ms (%llu of %llu frames)",
+                LOG("[ax] test build #1142-4: the game's audio threads still busy after 5 ms (%llu of %llu frames)",
                     (unsigned long long)late, (unsigned long long)waits);
         }
         std::this_thread::sleep_until(next);

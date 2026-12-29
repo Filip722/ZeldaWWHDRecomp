@@ -754,6 +754,8 @@ static void* thread_main(void* p) {
     t_cpu = &ht->cpu;
     std::string name = mem::read_cstr(ld32(ht->guest + osthread::kName));
     host::set_thread_name(name.empty() ? "guest" : name.c_str());
+    // test build #1142-4: the game's sound threads (nw::snd, JAudio) on the fastest cores too
+    if (name.find("snd") != std::string::npos || name.find("JAS") != std::string::npos) perf_hint::audio_thread(name.c_str());
     {
         // the game's main thread (the first, unnamed one) builds every frame's GX2 commands
         static std::atomic<bool> hinted{false};
